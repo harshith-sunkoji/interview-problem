@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  analyst
+  broker
+}
+
+enum ClaimStatus {
+  PAID
+  REVERSED
+}
+
+enum AlertStatus {
+  open
+  acknowledged
+}
+
+model Group {
+  id           String         @id
+  name         String
+  policies     Policy[]
+  members      Member[]
+  lasers       Laser[]
+  userGroups   UserGroup[]
+  claimUploads ClaimUpload[]
+  claimVersions ClaimVersion[]
+  currentClaims CurrentClaim[]
+  alerts       Alert[]
+
+  @@map("groups")
+}
+
+model Policy {
+  id                 Int            @id @default(autoincrement())
+  groupId            String         @map("group_id")
+  policyStart        DateTime       @map("policy_start") @db.Date
+  policyEnd          DateTime       @map("policy_end") @db.Date
+  specificDeductible Decimal        @map("specific_deductible") @db.Decimal(14, 2)
+  group              Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  currentClaims      CurrentClaim[]
+  alerts             Alert[]
+
+  @@unique([groupId, policyStart])
+  @@index([groupId, policyStart, policyEnd])
+  @@map("policies")
+}
+
+model Member {
+  id           Int      @id @default(autoincrement())
+  groupId      String   @map("group_id")
+  memberId     String   @map("member_id")
+  firstName    String   @map("first_name")
+  lastName     String   @map("last_name")
+  dateOfBirth  DateTime @map("date_of_birth") @db.Date
+  relationship String
+  group        Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, memberId])
+  @@index([memberId])
+  @@map("members")
+}
+
+model Laser {
+  id                 Int      @id @default(autoincrement())
+  groupId            String   @map("group_id")
+  memberId           String   @map("member_id")
+  policyStart        DateTime @map("policy_start") @db.Date
+  specificDeductible Decimal  @map("specific_deductible") @db.Decimal(14, 2)
+  group              Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, memberId, policyStart])
+  @@map("lasers")
+}
+
+model User {
+  id                 Int           @id @default(autoincrement())
+  email              String        @unique
+  name               String
+  passwordHash       String        @map("password_hash")
+  role               UserRole
+  createdAt          DateTime      @default(now()) @map("created_at")
+  userGroups         UserGroup[]
+  uploads            ClaimUpload[]
+  acknowledgedAlerts Alert[]       @relation("AlertAcknowledger")
+
+  @@map("users")
+}
+
+model UserGroup {
+  userId  Int    @map("user_id")
+  groupId String @map("group_id")
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, groupId])
+  @@map("user_groups")
+}
+
+model ClaimUpload {
+  id                   Int                @id @default(autoincrement())
+  groupId              String             @map("group_id")
+  filename             String
+  fileHash             String             @map("file_hash")
+  layoutDetected       String             @map("layout_detected")
+  uploadedById         Int                @map("uploaded_by_id")
+  uploadedAt           DateTime           @default(now()) @map("uploaded_at")
+  rowsTotal            Int                @default(0) @map("rows_total")
+  rowsAccepted         Int                @default(0) @map("rows_accepted")
+  rowsSkippedOlder     Int                @default(0) @map("rows_skipped_older")
+  rowsSkippedDuplicate Int                @default(0) @map("rows_skipped_duplicate")
+  rowsRejected         Int                @default(0) @map("rows_rejected")
+  group                Group              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  uploadedBy           User               @relation(fields: [uploadedById], references: [id])
+  errors               ClaimUploadError[]
+  claimVersions        ClaimVersion[]
+  triggeredAlerts      Alert[]
+
+  @@index([groupId, uploadedAt])
+  @@map("claim_uploads")
+}
+
+model ClaimUploadError {
+  id        Int         @id @default(autoincrement())
+  uploadId  Int         @map("upload_id")
+  rowNumber Int         @map("row_number")
+  reason    String
+  rawRow    Json        @map("raw_row")
+  upload    ClaimUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@index([uploadId])
+  @@map("claim_upload_errors")
+}
+
+model ClaimVersion {
+  id              Int         @id @default(autoincrement())
+  groupId         String      @map("group_id")
+  claimId         String      @map("claim_id")
+  version         Int
+  memberId        String      @map("member_id")
+  serviceDate     DateTime    @map("service_date") @db.Date
+  paidDate        DateTime    @map("paid_date") @db.Date
+  paidAmount      Decimal     @map("paid_amount") @db.Decimal(14, 2)
+  effectiveAmount Decimal     @map("effective_amount") @db.Decimal(14, 2)
+  status          ClaimStatus
+  diagnosisCode   String?     @map("diagnosis_code")
+  uploadId        Int         @map("upload_id")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  group           Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  upload          ClaimUpload @relation(fields: [uploadId], references: [id])
+
+  @@unique([groupId, claimId, version])
+  @@index([groupId, memberId])
+  @@map("claim_versions")
+}
+
+model CurrentClaim {
+  groupId         String      @map("group_id")
+  claimId         String      @map("claim_id")
+  version         Int
+  memberId        String      @map("member_id")
+  policyId        Int?        @map("policy_id")
+  serviceDate     DateTime    @map("service_date") @db.Date
+  paidDate        DateTime    @map("paid_date") @db.Date
+  paidAmount      Decimal     @map("paid_amount") @db.Decimal(14, 2)
+  effectiveAmount Decimal     @map("effective_amount") @db.Decimal(14, 2)
+  status          ClaimStatus
+  diagnosisCode   String?     @map("diagnosis_code")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  group           Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  policy          Policy?     @relation(fields: [policyId], references: [id])
+
+  @@id([groupId, claimId])
+  @@index([groupId, policyId, memberId])
+  @@map("current_claims")
+}
+
+model Alert {
+  id                  Int          @id @default(autoincrement())
+  groupId             String       @map("group_id")
+  memberId            String       @map("member_id")
+  policyId            Int          @map("policy_id")
+  thresholdPct        Int          @map("threshold_pct")
+  status              AlertStatus  @default(open)
+  spendAtTrigger      Decimal      @map("spend_at_trigger") @db.Decimal(14, 2)
+  deductibleAtTrigger Decimal      @map("deductible_at_trigger") @db.Decimal(14, 2)
+  triggeredByUploadId Int?         @map("triggered_by_upload_id")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  acknowledgedById    Int?         @map("acknowledged_by_id")
+  acknowledgedAt      DateTime?    @map("acknowledged_at")
+  ackNote             String?      @map("ack_note")
+  group               Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  policy              Policy       @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  triggeredByUpload   ClaimUpload? @relation(fields: [triggeredByUploadId], references: [id])
+  acknowledgedBy      User?        @relation("AlertAcknowledger", fields: [acknowledgedById], references: [id])
+
+  @@unique([groupId, memberId, policyId, thresholdPct])
+  @@index([groupId, status, createdAt])
+  @@map("alerts")
+}

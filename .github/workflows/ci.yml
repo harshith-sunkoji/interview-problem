@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api-test:
+    name: API typecheck, migrate & test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: stoploss
+          POSTGRES_PASSWORD: stoploss
+          POSTGRES_DB: stoploss_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U stoploss -d stoploss_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://stoploss:stoploss@localhost:5432/stoploss_test?schema=public
+      JWT_SECRET: ci-test-secret-value-123456
+      NODE_ENV: test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm --workspace=apps/api ci || npm --workspace=apps/api install
+
+      - name: Generate Prisma client
+        run: npm --workspace=apps/api run prisma:generate
+
+      - name: Run database migrations
+        run: npm --workspace=apps/api run prisma:migrate
+
+      - name: Typecheck API
+        run: npm --workspace=apps/api run typecheck
+
+      - name: Run Vitest + Supertest suite
+        run: npm --workspace=apps/api run test
+
+      - name: Build API
+        run: npm --workspace=apps/api run build
+
+  web-build:
+    name: Web typecheck & build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm --prefix apps/web ci || npm --prefix apps/web install
+
+      - name: Typecheck Web
+        run: npm --prefix apps/web run typecheck
+
+      - name: Build Next.js app
+        env:
+          NEXT_PUBLIC_API_URL: https://api.example.test
+        run: npm --prefix apps/web run build
