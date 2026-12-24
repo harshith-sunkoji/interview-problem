@@ -78,3 +78,17 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: https://api.example.test
         run: npm --prefix apps/web run build
+
+  docker-build:
+    name: Build Docker images
+    runs-on: ubuntu-latest
+    needs: [api-test, web-build]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build -f apps/api/Dockerfile -t stoploss-api:${{ github.sha }} .
+
+      - name: Build Web image
+        run: docker build -f apps/web/Dockerfile -t stoploss-web:${{ github.sha }} .

@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-stoploss}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stoploss}
+      POSTGRES_DB: ${POSTGRES_DB:-stoploss}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stoploss} -d ${POSTGRES_DB:-stoploss}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-stoploss}:${POSTGRES_PASSWORD:-stoploss}@db:5432/${POSTGRES_DB:-stoploss}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-in-production}
+      COOKIE_SECURE: "false"
+      PORT: "4000"
+      CORS_ORIGIN: "http://localhost:3000"
+      DATA_DIR: "/app/data"
+      SEED_PASSWORD: ${SEED_PASSWORD:-Password123!}
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
+

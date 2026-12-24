@@ -2,25 +2,18 @@
 
 Full-stack application for monitoring specific stop-loss insurance spend across self-funded employer groups. Analysts upload monthly TPA claim extracts, the backend enforces claim versioning and deductible/laser rules in PostgreSQL, and alerts fire once per threshold (50%, 75%, 100%).
 
-## Quick start (local, no Docker)
-
-Requires **Node.js 22+** and **PostgreSQL 16**.
+## Quick start (`docker compose up --build`)
 
 ```bash
-# 1. Start PostgreSQL and create database/user (macOS Homebrew example)
-brew install postgresql@16
-brew services start postgresql@16
-/usr/local/opt/postgresql@16/bin/psql postgres -c "CREATE USER stoploss WITH PASSWORD 'stoploss';"
-/usr/local/opt/postgresql@16/bin/psql postgres -c "CREATE DATABASE stoploss OWNER stoploss;"
-
-# 2. Configure env, install dependencies, migrate & seed
 cp .env.example .env
-npm run setup
-
-# 3. Start API (http://localhost:4000) and Web (http://localhost:3000) in two terminals
-npm run dev:api
-npm run dev:web
+docker compose up --build
 ```
+
+What happens automatically on startup:
+1. PostgreSQL 16 starts with a health check.
+2. The API container runs `prisma migrate deploy`.
+3. The idempotent seed script loads `data/policies.csv`, `data/lasers.csv`, `data/members.csv`, and the three demo users.
+4. The Next.js UI runs at **http://localhost:3000** and the Express API runs at **http://localhost:4000**.
 
 ### Seeded logins
 
@@ -31,6 +24,17 @@ Default password for all accounts: `Password123!` (configurable via `SEED_PASSWO
 | Analyst | `analyst@example.test` | All groups, upload claim files, acknowledge alerts |
 | Broker | `broker.a@example.test` | Group A (`GA`) read-only |
 | Broker | `broker.b@example.test` | Group B (`GB`) read-only |
+
+### Local development (without Docker)
+
+Requires **Node.js 22+** and **PostgreSQL 16**:
+
+```bash
+cp .env.example .env
+npm run setup
+npm run dev:api   # Terminal 1 (http://localhost:4000)
+npm run dev:web   # Terminal 2 (http://localhost:3000)
+```
 
 ### Run tests & typecheck
 

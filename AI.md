@@ -10,7 +10,7 @@
 
 1. **Physical CSV row numbers:** Naive `csv-parse` indexing loses exact file line numbers when files contain leading `#` comment lines (like `GB_*.csv`). Preserved `headerLineIndex + i + 1` so reported error row numbers match what an analyst sees in a text editor or Excel.
 2. **Money arithmetic:** Kept all monetary values as PostgreSQL `DECIMAL(14,2)` and `decimal.js` instances through parsing, comparison, and threshold checks rather than JS floating-point `number`s.
-3. **Local setup simplification:** Removed Docker files in favor of native Node.js + PostgreSQL setup (`npm run setup`, `npm run dev:api`, `npm run dev:web`).
+3. **Docker & Prisma engine compatibility:** Default `node:alpine` images frequently break Prisma query engines without manual `openssl`/libc setup. Switched both Dockerfiles to `node:22-slim` with `openssl` installed explicitly.
 
 ## What was kept under tight human review
 
