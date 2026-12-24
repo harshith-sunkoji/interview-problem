@@ -12,5 +12,11 @@
     "build": "npm --workspace=apps/api run build && npm --workspace=apps/web run build",
     "test": "npm --workspace=apps/api run test",
     "typecheck": "npm --workspace=apps/api run typecheck && npm --workspace=apps/web run typecheck"
+  },
+  "devDependencies": {
+    "prisma": "^8.0.1"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.10.1"
   }
 }
