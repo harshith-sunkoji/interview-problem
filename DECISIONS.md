@@ -18,11 +18,16 @@
    - TPA One `TRAILER` rows are skipped silently (not reported as errors).
    - Claims whose `service_date` falls outside all policy years (e.g., `GA_2026-01.csv` has `12/2025` service dates) are stored in `claim_versions` and `current_claims` with `policy_id = NULL` so they are auditable but excluded from spend totals.
 8. **Same-version conflicts reject only the conflicting row**
-   - If `(group_id, claim_id, version)` already exists with different canonical values (`member_id`, `service_date`, `paid_date`, `paid_amount`, `status`), that row is recorded in `claim_upload_errors` and skipped while valid rows in the same file still process.
+   - If `(group_id, claim_id, version)` already exists with different canonical values (`member_id`, `service_date`, `paid_date`, `paid_amount`, `status`, `diagnosis_code`), that row is recorded in `claim_upload_errors` and skipped while valid rows in the same file still process.
 9. **Unauthorized group access returns `403`**
    - Returning `403` clearly distinguishes RBAC denial from missing data (`404`). (For high-security multi-tenant portals, returning `404` to hide group ID existence is a valid alternative.)
 10. **JWT in `httpOnly`, `SameSite=Lax` cookies**
     - Avoids exposing session tokens to client-side JavaScript (`localStorage`). `Authorization: Bearer` is also accepted by the middleware to make automated tests and API clients convenient.
+11. **Analyst operational views (`Claims Explorer`, `Members`, `Policies & Lasers`)**
+    - Added cross-group analyst endpoints (`GET /api/claims`, `GET /api/members`, `GET /api/policies`, `POST /api/lasers`, `DELETE /api/lasers/:laserId`) all gated by `requireAuth` + `requireAnalyst`.
+    - `GET /api/reports/summary` remains available at the API layer, while the UI sidebar exposes **Members** (`/members`) instead of a separate Reports page.
+12. **Unwrapped rejected-row inspection in Upload History**
+    - `ErrorsTable` renders every `rawRow` field as wrapped `key: value` pills rather than a truncated JSON string so analysts can immediately spot invalid fields (such as `"Paid Amount": "N/A"` or conflicting duplicates).
 
 ## Shortcut list
 
@@ -30,6 +35,9 @@
 |---|---|---|---|---|
 | **In-memory upload via `multer.memoryStorage()`** (50 MB cap) | Current CSV files are ~20–50 KB each. | Very large files (200k+ rows / 100+ MB) spike API memory and risk OOM. | Files > 10 MB or 100k+ rows arrive regularly. | ~0.5 day: stream to GCS/tmp + `csv-parse` stream + batch `createMany`. |
 | **Single-row DB roundtrips inside ingestion loop** | ~250 rows/file finishes in tens of milliseconds. | 200k-row uploads will take minutes and hit transaction timeout. | Upload latency > 5 seconds or 200k-row requirement. | ~1–2 days: preload existing versions in chunks, bulk `INSERT`, move ingestion to async worker queue. |
+| **JS `Number()` aggregation in read-only analyst summary routes** | Core ingestion, conflict checks, and threshold alerts use exact `DECIMAL(14,2)` + `decimal.js`. Summary routes (`/api/claims`, `/api/members`, `/api/reports/summary`) sum small result sets in JS. | Minor floating-point drift possible at massive scale or sub-cent edge cases. | Moving reporting/billing exports to production. | ~2 hours: push sums into SQL `SUM()` / `decimal.js`. |
+| **Laser changes do not retroactively re-evaluate alerts** | `POST /api/lasers` and `DELETE /api/lasers/:laserId` update the `lasers` table immediately (reflected in spend calculations on next fetch). | Existing historical alerts remain untouched after a laser override is added or removed. | Analysts frequently modify lasers mid-year and expect automatic alert sync. | ~0.5 day: re-run threshold evaluation inside the laser mutation transaction. |
+| **Cross-group `/api/claims` capped at 250 returned rows without cursor pagination** | Keeps initial payload small for demo volumes. | Analysts cannot page past the first 250 claims without narrowing filters. | Claim counts exceed a few hundred rows. | ~0.5 day: add DB-level pagination (`limit`/`cursor`) and SQL `ILIKE` search. |
 | **No `TRAILER` checksum verification** | `TRAILER` row is skipped cleanly as non-claim footer. | Truncated files could load partially without warning. | First truncated/corrupted TPA delivery. | ~2 hours: compare parsed row count and total amount against `TRAILER` values and warn/reject on mismatch. |
 | **No refresh token / token revocation list** | 12-hour JWT expiry is simple for a take-home demo. | Compromised token remains valid up to 12 hours; role changes wait until next login (though DB group lookup is already live). | Production onboarding or SOC 2/HIPAA review. | ~0.5 day: short-lived access token + server-side session/refresh table. |
 | **No Cloud Armor / Private VPC IP on Cloud SQL in Terraform** | Minimal readable Terraform for review; no live apply performed. | Publicly reachable DB/API surface if applied verbatim. | Before any real GCP deployment. | ~0.5 day: private VPC connector, private IP Cloud SQL, Cloud Armor WAF, CMEK. |

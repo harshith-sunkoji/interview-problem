@@ -375,6 +375,11 @@ export function createApp() {
       return;
     }
 
+    if (existing.status === 'acknowledged') {
+      res.status(409).json({ error: 'Alert has already been acknowledged.' });
+      return;
+    }
+
     const updated = await prisma.alert.update({
       where: { id: alertId },
       data: {

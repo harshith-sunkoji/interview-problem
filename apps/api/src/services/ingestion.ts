@@ -168,7 +168,8 @@ export async function ingestClaimsFile(
             canonicalDatesEqual(existingVersion.serviceDate, row.serviceDate) &&
             canonicalDatesEqual(existingVersion.paidDate, row.paidDate) &&
             canonicalDecimalsEqual(existingVersion.paidAmount, row.paidAmount) &&
-            existingVersion.status === row.status;
+            existingVersion.status === row.status &&
+            (existingVersion.diagnosisCode ?? null) === (row.diagnosisCode ?? null);
 
           if (isIdentical) {
             rowsSkippedDuplicate++;
@@ -177,7 +178,7 @@ export async function ingestClaimsFile(
 
           errors.push({
             rowNumber: row.rowNumber,
-            reason: `Conflicting duplicate for claim "${row.claimId}" version ${row.version}: existing (${existingVersion.memberId}, ${formatUtcDate(existingVersion.serviceDate)}, ${existingVersion.paidAmount.toString()}, ${existingVersion.status}) vs incoming (${row.memberId}, ${formatUtcDate(row.serviceDate)}, ${row.paidAmount.toString()}, ${row.status})`,
+            reason: `Conflicting duplicate for claim "${row.claimId}" version ${row.version}: existing (${existingVersion.memberId}, ${formatUtcDate(existingVersion.serviceDate)}, ${existingVersion.paidAmount.toString()}, ${existingVersion.status}, ${existingVersion.diagnosisCode ?? 'none'}) vs incoming (${row.memberId}, ${formatUtcDate(row.serviceDate)}, ${row.paidAmount.toString()}, ${row.status}, ${row.diagnosisCode ?? 'none'})`,
             rawRow: row.rawRow,
           });
           continue;

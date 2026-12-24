@@ -237,6 +237,19 @@ describe('claim ingestion, alerts, and RBAC (integration)', () => {
     expect(resConflict.rowsRejected).toBe(1);
     expect(resConflict.errors[0].reason).toContain('Conflicting duplicate');
 
+    // 4b. Conflicting same version (v1 differing only in diagnosis code) -> rejected
+    const fileDiagConflict = [
+      'Claim ID,Adj Seq,Member ID,Service Date,Paid Date,Paid Amount,Status,Diagnosis Code',
+      'C1,1,A-0001,02/01/2026,02/10/2026,"30,000.00",PAID,E11.9',
+    ].join('\n');
+    const resDiagConflict = await ingestClaimsFile(prisma, {
+      filename: 'GA_2026-04_diag.csv',
+      content: fileDiagConflict,
+      uploadedById: analystId,
+    });
+    expect(resDiagConflict.rowsRejected).toBe(1);
+    expect(resDiagConflict.errors[0].reason).toContain('Conflicting duplicate');
+
     // 5. Higher version reverses C1 -> spend drops to $0, existing 50% alert stays!
     const fileRev = [
       'Claim ID,Adj Seq,Member ID,Service Date,Paid Date,Paid Amount,Status,Diagnosis Code',
@@ -375,5 +388,12 @@ describe('claim ingestion, alerts, and RBAC (integration)', () => {
     expect(ackAnalystRes.status).toBe(200);
     expect(ackAnalystRes.body.alert.status).toBe('acknowledged');
     expect(ackAnalystRes.body.alert.ackNote).toBe('Case manager assigned');
+
+    // Re-acknowledging an already acknowledged alert is rejected (409)
+    const reAckRes = await request(app)
+      .post(`/api/alerts/${gbAlertId}/acknowledge`)
+      .set('Authorization', `Bearer ${analystToken}`)
+      .send({ note: 'Trying to overwrite note' });
+    expect(reAckRes.status).toBe(409);
   });
 });
