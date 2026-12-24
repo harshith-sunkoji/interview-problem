@@ -1,16 +1,17 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
-type Tone = 'slate' | 'blue' | 'indigo' | 'emerald' | 'amber' | 'orange' | 'red';
+type Tone = 'slate' | 'blue' | 'indigo' | 'violet' | 'emerald' | 'amber' | 'orange' | 'red';
 
 const toneClasses: Record<Tone, string> = {
-  slate: 'bg-slate-100 text-slate-700 ring-slate-200',
-  blue: 'bg-blue-50 text-blue-700 ring-blue-200',
-  indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-  emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-200',
-  orange: 'bg-orange-50 text-orange-700 ring-orange-200',
-  red: 'bg-red-50 text-red-700 ring-red-200',
+  slate: 'bg-[#F2F0FA] text-[#564E75] ring-[#E2DFF2]',
+  blue: 'bg-[#EEF4FF] text-[#2B59C3] ring-[#D6E4FF]',
+  indigo: 'bg-[#EFEBFF] text-[#5B2DE0] ring-[#DDD5FC]',
+  violet: 'bg-[#F3ECFF] text-[#6D28D9] ring-[#E3D5FC]',
+  emerald: 'bg-[#E9F9F0] text-[#15804A] ring-[#C4EDD6]',
+  amber: 'bg-[#FEF6E0] text-[#B45309] ring-[#FBE4AE]',
+  orange: 'bg-[#FFF0E6] text-[#C2410C] ring-[#FDD5BA]',
+  red: 'bg-[#FEEBEF] text-[#BE123C] ring-[#FBCBD5]',
 };
 
 export function Badge({
@@ -25,7 +26,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset',
         toneClasses[tone],
         className,
       )}

@@ -31,19 +31,19 @@ export function Drawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] transition-opacity"
+        className="fixed inset-0 bg-[#171133]/40 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
       />
-      <div className="relative z-10 flex h-full w-full max-w-3xl flex-col bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+      <div className="relative z-10 flex h-full w-full max-w-3xl flex-col border-l border-[#E6E3F6] bg-[#FAF9FE] shadow-2xl">
+        <div className="flex items-start justify-between border-b border-[#E6E3F6] bg-white px-6 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            <h2 className="text-lg font-bold text-[#1A133A]">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-[#6B638C]">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-1.5 text-[#7E76A1] transition-colors hover:bg-[#F2F0FA] hover:text-[#1A133A]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -83,24 +83,24 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-[#171133]/40 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div
         className={cn(
-          'relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl',
+          'relative z-10 w-full max-w-md rounded-2xl border border-[#E6E3F6] bg-white p-6 shadow-2xl',
           className,
         )}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            <h2 className="text-base font-bold text-[#1A133A]">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-[#6B638C]">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-1 text-[#7E76A1] hover:bg-[#F2F0FA] hover:text-[#1A133A]"
           >
             <X className="h-4 w-4" />
           </button>

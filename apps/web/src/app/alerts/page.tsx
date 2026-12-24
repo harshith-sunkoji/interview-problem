@@ -67,27 +67,32 @@ export default function AlertsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Deductible Alerts
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Raised once per threshold (50%, 75%, 100%) per member and policy year,
-              newest first.
-            </p>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FEEBEF] to-[#FBD5DC] text-[#C81E3A] shadow-sm ring-1 ring-[#F8C8D2]">
+              <Bell className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#1A133A]">
+                Deductible Alerts
+              </h1>
+              <p className="mt-0.5 text-[13px] text-[#6A628A]">
+                Raised once per threshold (50%, 75%, 100%) per member and policy year,
+                newest first.
+              </p>
+            </div>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="inline-flex rounded-full border border-[#E2DFF5] bg-white p-1 shadow-sm">
             {(['open', 'acknowledged'] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setStatusTab(tab)}
                 className={cn(
-                  'rounded-lg px-4 py-1.5 text-xs font-semibold capitalize transition-all',
+                  'rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-all',
                   statusTab === tab
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900',
+                    ? 'bg-gradient-to-r from-[#4C28D6] to-[#6B3BF0] text-white shadow-sm'
+                    : 'text-[#5A527A] hover:text-[#1A133A]',
                 )}
               >
                 {tab}
@@ -97,8 +102,8 @@ export default function AlertsPage() {
         </div>
 
         {user?.role === 'broker' && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs text-blue-800">
-            <Info className="h-4 w-4 shrink-0 text-blue-600" />
+          <div className="flex items-center gap-2.5 rounded-2xl border border-[#DDD5FC] bg-[#F4F1FF] px-4 py-3 text-xs text-[#4C28D6]">
+            <Info className="h-4 w-4 shrink-0 text-[#5B2DE0]" />
             <span>
               <strong>Read-only broker view:</strong> You are seeing alerts scoped to{' '}
               <strong>{user.groupIds.join(', ')}</strong>. Only stop-loss analysts can
@@ -108,7 +113,7 @@ export default function AlertsPage() {
         )}
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          <div className="rounded-2xl border border-[#F8D0D8] bg-[#FFF4F6] px-4 py-3 text-sm font-medium text-[#BE123C]">
             {error}
           </div>
         )}
@@ -251,7 +256,7 @@ export default function AlertsPage() {
                   key={preset}
                   type="button"
                   onClick={() => setNote(preset)}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                  className="rounded-full border border-[#E2DFF5] bg-[#F7F6FC] px-2.5 py-1 text-[11px] font-medium text-[#5A527A] transition-colors hover:border-[#C5B8F5] hover:bg-[#EFEAFE] hover:text-[#5B2DE0]"
                 >
                   {preset}
                 </button>
@@ -262,7 +267,7 @@ export default function AlertsPage() {
           <div>
             <label
               htmlFor="ack-note"
-              className="mb-1.5 block text-xs font-semibold text-slate-700"
+              className="mb-1.5 block text-xs font-semibold text-[#3C3460]"
             >
               Analyst note (required)
             </label>
@@ -273,7 +278,7 @@ export default function AlertsPage() {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g., Case manager assigned, watching next month's extract"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-xl border border-[#DFDBF2] px-3 py-2 text-sm text-[#1A133A] outline-none focus:border-[#6B3BF0] focus:ring-2 focus:ring-[#EDE9FE]"
             />
           </div>
 

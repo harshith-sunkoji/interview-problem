@@ -11,17 +11,17 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    'bg-blue-600 text-white shadow-sm hover:bg-blue-700 focus-visible:ring-blue-500 disabled:bg-blue-300',
+    'bg-gradient-to-r from-[#5B2DE0] to-[#7445F2] text-white shadow-sm hover:from-[#4E23C8] hover:to-[#6636E4] focus-visible:ring-[#6B3BF0] disabled:opacity-50',
   secondary:
-    'border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:ring-slate-400 disabled:opacity-50',
+    'border border-[#DEDAF2] bg-white text-[#3F3666] shadow-sm hover:bg-[#F7F5FF] focus-visible:ring-[#A89CE2] disabled:opacity-50',
   ghost:
-    'text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-slate-400 disabled:opacity-50',
+    'text-[#5A527A] hover:bg-[#F1EFFA] hover:text-[#1A133A] focus-visible:ring-[#A89CE2] disabled:opacity-50',
   danger:
-    'bg-red-600 text-white shadow-sm hover:bg-red-700 focus-visible:ring-red-500 disabled:bg-red-300',
+    'bg-[#DC2646] text-white shadow-sm hover:bg-[#BE1E3A] focus-visible:ring-[#E11D48] disabled:opacity-50',
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: 'px-2.5 py-1.5 text-xs',
+  sm: 'px-3 py-1.5 text-xs',
   md: 'px-4 py-2 text-sm',
 };
 
@@ -34,7 +34,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:cursor-not-allowed',
         variantClasses[variant],
         sizeClasses[size],
         className,

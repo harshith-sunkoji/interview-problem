@@ -146,6 +146,117 @@ export interface UploadHistoryItem {
   errors: UploadErrorRow[];
 }
 
+export interface PolicyAdminItem {
+  id: number;
+  groupId: string;
+  groupName: string;
+  policyStart: string;
+  policyEnd: string;
+  specificDeductible: string;
+  memberCount: number;
+  claimCount: number;
+  alertCount: number;
+  laserCount: number;
+}
+
+export interface LaserItem {
+  id: number;
+  groupId: string;
+  groupName: string;
+  memberId: string;
+  memberName: string;
+  relationship: string;
+  policyStart: string;
+  baseDeductible: string | null;
+  specificDeductible: string;
+}
+
+export interface ClaimsExplorerItem {
+  groupId: string;
+  groupName: string;
+  claimId: string;
+  version: number;
+  memberId: string;
+  memberName: string;
+  relationship: string;
+  policyLabel: string | null;
+  serviceDate: string;
+  paidDate: string;
+  paidAmount: string;
+  effectiveAmount: string;
+  status: 'PAID' | 'REVERSED';
+  diagnosisCode: string | null;
+}
+
+export interface ClaimsExplorerResponse {
+  summary: {
+    totalCount: number;
+    paidCount: number;
+    reversedCount: number;
+    adjustedCount: number;
+    totalEffectiveSpend: string;
+  };
+  claims: ClaimsExplorerItem[];
+}
+
+export interface MembersDirectoryItem {
+  groupId: string;
+  groupName: string;
+  memberId: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  relationship: string;
+  isLasered: boolean;
+  laserDeductible: string | null;
+  claimCount: number;
+  totalPaidSpend: string;
+  openAlertCount: number;
+}
+
+export interface MembersDirectoryResponse {
+  summary: {
+    totalMembers: number;
+    employeeCount: number;
+    dependentCount: number;
+    laseredCount: number;
+  };
+  members: MembersDirectoryItem[];
+}
+
+export interface ReportsSummaryResponse {
+  totals: {
+    totalSpend: string;
+    totalExcess: string;
+    totalPaidClaims: number;
+    totalReversedClaims: number;
+    totalVersions: number;
+    stopLossHitCount: number;
+  };
+  monthlyTrend: Array<{
+    month: string;
+    spend: string;
+    claimCount: number;
+  }>;
+  topDiagnoses: Array<{
+    code: string;
+    spend: string;
+    claimCount: number;
+    sharePct: number;
+  }>;
+  groupBreakdown: Array<{
+    groupId: string;
+    groupName: string;
+    memberCount: number;
+    openAlertCount: number;
+    paidClaims: number;
+    reversedClaims: number;
+    stopLossHits: number;
+    spend: string;
+    excess: string;
+  }>;
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -213,4 +324,52 @@ export const api = {
     });
   },
   getUploads: () => apiFetch<{ uploads: UploadHistoryItem[] }>('/api/uploads'),
+  getPoliciesAndLasers: () =>
+    apiFetch<{ policies: PolicyAdminItem[]; lasers: LaserItem[] }>('/api/policies'),
+  upsertLaser: (payload: {
+    groupId: string;
+    memberId: string;
+    policyStart: string;
+    specificDeductible: number;
+  }) =>
+    apiFetch<{ laser: { id: number; groupId: string; memberId: string; policyStart: string; specificDeductible: string } }>(
+      '/api/lasers',
+      { method: 'POST', body: JSON.stringify(payload) },
+    ),
+  deleteLaser: (laserId: number) =>
+    apiFetch<{ ok: boolean }>(`/api/lasers/${laserId}`, { method: 'DELETE' }),
+  getClaims: (opts?: {
+    groupId?: string;
+    status?: 'PAID' | 'REVERSED';
+    adjustedOnly?: boolean;
+    search?: string;
+  }) => {
+    const params = new URLSearchParams();
+    if (opts?.groupId) params.set('groupId', opts.groupId);
+    if (opts?.status) params.set('status', opts.status);
+    if (opts?.adjustedOnly) params.set('adjustedOnly', 'true');
+    if (opts?.search) params.set('search', opts.search);
+    const qs = params.toString();
+    return apiFetch<ClaimsExplorerResponse>(`/api/claims${qs ? `?${qs}` : ''}`);
+  },
+  getMembers: (opts?: {
+    groupId?: string;
+    relationship?: string;
+    laseredOnly?: boolean;
+    search?: string;
+  }) => {
+    const params = new URLSearchParams();
+    if (opts?.groupId) params.set('groupId', opts.groupId);
+    if (opts?.relationship) params.set('relationship', opts.relationship);
+    if (opts?.laseredOnly) params.set('laseredOnly', 'true');
+    if (opts?.search) params.set('search', opts.search);
+    const qs = params.toString();
+    return apiFetch<MembersDirectoryResponse>(`/api/members${qs ? `?${qs}` : ''}`);
+  },
+  getReportsSummary: (groupId?: string) => {
+    const params = new URLSearchParams();
+    if (groupId) params.set('groupId', groupId);
+    const qs = params.toString();
+    return apiFetch<ReportsSummaryResponse>(`/api/reports/summary${qs ? `?${qs}` : ''}`);
+  },
 };

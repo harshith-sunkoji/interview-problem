@@ -158,7 +158,12 @@ describe('claim ingestion, alerts, and RBAC (integration)', () => {
   beforeAll(async () => {
     try {
       await prisma.$queryRaw`SELECT 1`;
-    } catch {
+    } catch (err) {
+      if (process.env.CI === 'true') {
+        throw new Error(
+          `PostgreSQL must be reachable in CI to run integration tests: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
       dbAvailable = false;
       console.warn('Skipping DB integration tests: PostgreSQL not reachable.');
     }

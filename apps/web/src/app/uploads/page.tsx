@@ -87,15 +87,20 @@ export default function UploadsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Upload Claim Files
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Auto-detects both TPA One (<span className="font-mono">GA</span>) and TPA
-            Two (<span className="font-mono">GB</span>) CSV extracts. Re-uploading an
-            identical file changes no totals.
-          </p>
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#EDE9FE] to-[#E2DAFD] text-[#5B2DE0] shadow-sm ring-1 ring-[#DDD5FC]">
+            <UploadCloud className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#1A133A]">
+              Upload Claim Files
+            </h1>
+            <p className="mt-0.5 text-[13px] text-[#6A628A]">
+              Auto-detects both TPA One (<span className="font-mono">GA</span>) and TPA
+              Two (<span className="font-mono">GB</span>) CSV extracts. Re-uploading an
+              identical file changes no totals.
+            </p>
+          </div>
         </div>
 
         {/* Upload Dropzone */}
@@ -110,13 +115,13 @@ export default function UploadsPage() {
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
               className={cn(
-                'flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-all',
+                'flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-all',
                 dragging
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50/40',
+                  ? 'border-[#6B3BF0] bg-[#F3EFFE]'
+                  : 'border-[#D4CEF0] bg-[#FAF9FE] hover:border-[#8B6AF0] hover:bg-[#F4F1FE]',
               )}
             >
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAE4FE] text-[#5B2DE0]">
                 <UploadCloud className="h-6 w-6" />
               </div>
               {file ? (
@@ -188,7 +193,7 @@ export default function UploadsPage() {
                 <h2 className="text-base font-semibold text-slate-900">
                   Processed {result.filename}
                 </h2>
-                <Badge tone="blue">Group {result.groupId}</Badge>
+                <Badge tone="indigo">Group {result.groupId}</Badge>
                 <Badge tone="slate">Layout: {result.layoutDetected}</Badge>
               </div>
             </div>
@@ -216,8 +221,8 @@ export default function UploadsPage() {
 
         {/* Upload History */}
         <Card className="overflow-hidden">
-          <div className="border-b border-slate-200 px-6 py-4">
-            <h2 className="text-sm font-semibold text-slate-900">Upload History</h2>
+          <div className="border-b border-[#EAE7F7] px-6 py-4">
+            <h2 className="text-sm font-bold text-[#1A133A]">Upload History</h2>
           </div>
           {history.length === 0 ? (
             <EmptyState
@@ -228,7 +233,7 @@ export default function UploadsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-100 bg-slate-50 font-semibold uppercase tracking-wider text-slate-500">
+                <thead className="border-b border-[#EAE7F7] bg-[#F8F7FC] font-semibold uppercase tracking-wider text-[#625B80]">
                   <tr>
                     <th className="px-5 py-3">File</th>
                     <th className="px-4 py-3">Group / Layout</th>
@@ -320,31 +325,54 @@ export default function UploadsPage() {
 
 function ErrorsTable({ errors }: { errors: UploadErrorRow[] }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-red-200 bg-white">
-      <div className="bg-red-50 px-4 py-2 text-xs font-semibold text-red-800">
+    <div className="overflow-hidden rounded-xl border border-[#F6C8D1] bg-white">
+      <div className="bg-[#FFF2F4] px-4 py-2 text-xs font-semibold text-[#B41935]">
         Rejected Rows ({errors.length})
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-red-100 bg-white text-slate-500">
+          <thead className="border-b border-[#FBE3E8] bg-white text-[#6A628A]">
             <tr>
-              <th className="px-4 py-2">Row #</th>
-              <th className="px-4 py-2">Reason</th>
-              <th className="px-4 py-2">Raw Row</th>
+              <th className="w-20 whitespace-nowrap px-4 py-2.5 font-semibold">Row #</th>
+              <th className="w-56 px-4 py-2.5 font-semibold">Reason</th>
+              <th className="px-4 py-2.5 font-semibold">Raw Row</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-red-50">
-            {errors.map((err, i) => (
-              <tr key={`${err.rowNumber}-${i}`}>
-                <td className="px-4 py-2 font-mono font-semibold text-red-700">
-                  {err.rowNumber}
-                </td>
-                <td className="px-4 py-2 text-slate-800">{err.reason}</td>
-                <td className="max-w-md truncate px-4 py-2 font-mono text-slate-500">
-                  {JSON.stringify(err.rawRow)}
-                </td>
-              </tr>
-            ))}
+          <tbody className="divide-y divide-[#FBE3E8]">
+            {errors.map((err, i) => {
+              const entries = Object.entries(err.rawRow ?? {});
+              return (
+                <tr key={`${err.rowNumber}-${i}`} className="align-top">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-[#BE123C]">
+                    {err.rowNumber}
+                  </td>
+                  <td className="px-4 py-3 font-medium text-[#1A133A]">
+                    {err.reason}
+                  </td>
+                  <td className="px-4 py-3">
+                    {entries.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {entries.map(([key, value]) => (
+                          <span
+                            key={key}
+                            className="inline-flex items-baseline gap-1 rounded-md border border-[#E6E3F6] bg-[#F8F7FC] px-2 py-0.5 font-mono text-[11px] leading-snug"
+                          >
+                            <span className="font-semibold text-[#5B4F82]">{key}:</span>
+                            <span className="break-all text-[#1A133A]">
+                              {value === '' ? '""' : String(value)}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <pre className="whitespace-pre-wrap break-all font-mono text-[11px] text-[#514973]">
+                        {JSON.stringify(err.rawRow, null, 2)}
+                      </pre>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

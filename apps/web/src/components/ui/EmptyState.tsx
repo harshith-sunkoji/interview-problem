@@ -21,11 +21,11 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3F1FA] text-[#8E84B5]">
         {icon}
       </div>
-      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      <p className="mt-1 max-w-sm text-xs text-slate-500">{description}</p>
+      <h3 className="text-sm font-semibold text-[#1A133A]">{title}</h3>
+      <p className="mt-1 max-w-sm text-xs text-[#6B638C]">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

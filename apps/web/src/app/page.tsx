@@ -1,18 +1,23 @@
 'use client';
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import {
   Search,
   Layers,
   AlertTriangle,
   CheckCircle2,
-  DollarSign,
-  TrendingUp,
   Users,
   ShieldAlert,
   ChevronRight,
+  BarChart3,
+  Calendar,
+  Building2,
+  Bell,
+  Coins,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { useAuth } from '@/components/AuthProvider';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, KpiCard } from '@/components/ui/Card';
@@ -28,7 +33,30 @@ import { cn, formatCurrency } from '@/lib/utils';
 
 type QuickFilter = 'all' | 'over50' | 'over75' | 'over100' | 'lasered';
 
+const AVATAR_PALETTES = [
+  'bg-[#EFE9FE] text-[#6D28D9]',
+  'bg-[#E6F0FF] text-[#2563EB]',
+  'bg-[#E3F9EE] text-[#15804A]',
+  'bg-[#E8ECFF] text-[#4338CA]',
+  'bg-[#FEEBEF] text-[#C81E3A]',
+  'bg-[#FFF3E0] text-[#C2410C]',
+  'bg-[#E6F7F7] text-[#0F766E]',
+];
+
+function getAvatarPalette(seed: string) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  }
+  return AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length];
+}
+
+function getInitials(firstName: string, lastName: string) {
+  return `${firstName?.[0] ?? ''}${lastName?.[0] ?? ''}`.toUpperCase() || 'M';
+}
+
 export default function SpendDashboardPage() {
+  const { user } = useAuth();
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [selectedPolicyId, setSelectedPolicyId] = useState<number | undefined>();
@@ -82,6 +110,21 @@ export default function SpendDashboardPage() {
   }, [loadSpend]);
 
   const currentGroup = groups.find((g) => g.id === selectedGroupId);
+  const totalOpenAlerts = useMemo(
+    () => groups.reduce((acc, g) => acc + g.openAlertCount, 0),
+    [groups],
+  );
+
+  const filterCounts = useMemo(() => {
+    const members = spendData?.members ?? [];
+    return {
+      all: members.length,
+      over50: members.filter((m) => m.pctUsed >= 50).length,
+      over75: members.filter((m) => m.pctUsed >= 75).length,
+      over100: members.filter((m) => m.pctUsed >= 100).length,
+      lasered: members.filter((m) => m.isLasered).length,
+    };
+  }, [spendData]);
 
   const visibleMembers = useMemo(() => {
     if (!spendData) return [];
@@ -109,24 +152,39 @@ export default function SpendDashboardPage() {
     }
   }
 
+  const userInitials = user
+    ? user.name
+        .split(' ')
+        .map((p) => p[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'U';
+
   return (
     <AppShell>
-      <div className="space-y-6">
+      <div className="space-y-5">
         {/* Page Header */}
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Member Spend
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Track cumulative claims spend, laser deductibles, and excess liability per
-              policy year.
-            </p>
+        <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#EDE9FE] to-[#E2DAFD] text-[#5B2DE0] shadow-sm ring-1 ring-[#DDD5FC]">
+              <BarChart3 className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#1A133A]">
+                Member Spend
+              </h1>
+              <p className="mt-0.5 text-[13px] text-[#6A628A]">
+                Track cumulative claims spend, deductibles, and stop-loss exposure per member.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div>
-              <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            {/* Employer Group Selector */}
+            <div className="flex flex-col">
+              <label className="mb-1 flex items-center gap-1 pl-1 text-[10px] font-semibold uppercase tracking-wider text-[#6A628A]">
+                <Building2 className="h-3 w-3 text-[#7E74A6]" />
                 Employer Group
               </label>
               <select
@@ -138,35 +196,54 @@ export default function SpendDashboardPage() {
                   setSelectedPolicyId(grp?.policies[0]?.id);
                   setQuickFilter('all');
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="h-10 rounded-xl border border-[#DFDBF2] bg-white px-3.5 pr-8 text-[13px] font-semibold text-[#1A133A] shadow-sm transition focus:border-[#6B3BF0] focus:outline-none focus:ring-2 focus:ring-[#EDE9FE]"
               >
                 {groups.map((g) => (
                   <option key={g.id} value={g.id}>
-                    {g.id} — {g.name} ({g.openAlertCount} open alerts)
+                    {g.id} — {g.name}
+                    {g.openAlertCount > 0 ? ` (${g.openAlertCount} open)` : ''}
                   </option>
                 ))}
               </select>
             </div>
 
+            {/* Policy Year Selector */}
             {currentGroup && currentGroup.policies.length > 0 && (
-              <div>
-                <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="flex flex-col">
+                <label className="mb-1 flex items-center gap-1 pl-1 text-[10px] font-semibold uppercase tracking-wider text-[#6A628A]">
+                  <Calendar className="h-3 w-3 text-[#7E74A6]" />
                   Policy Year
                 </label>
                 <select
                   value={selectedPolicyId ?? ''}
                   onChange={(e) => setSelectedPolicyId(Number(e.target.value))}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="h-10 rounded-xl border border-[#DFDBF2] bg-white px-3.5 pr-8 text-[13px] font-semibold text-[#1A133A] shadow-sm transition focus:border-[#6B3BF0] focus:outline-none focus:ring-2 focus:ring-[#EDE9FE]"
                 >
                   {currentGroup.policies.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.policyStart} → {p.policyEnd} (
-                      {formatCurrency(p.specificDeductible)})
+                      {p.policyStart} → {p.policyEnd}
                     </option>
                   ))}
                 </select>
               </div>
             )}
+
+            {/* Quick Notification & User Avatar */}
+            <div className="hidden items-center gap-2 self-end pb-0.5 sm:flex">
+              <Link
+                href="/alerts"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#E4E0F5] bg-white text-[#4B4270] shadow-sm transition hover:bg-[#F7F5FF] hover:text-[#1A133A]"
+                aria-label="View alerts"
+              >
+                <Bell className="h-[18px] w-[18px]" />
+                {totalOpenAlerts > 0 && (
+                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#E63956] ring-2 ring-white" />
+                )}
+              </Link>
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCD5FA] bg-gradient-to-br from-[#EDE9FE] to-[#E0E7FF] text-xs font-bold text-[#4C28D6] shadow-sm">
+                {userInitials}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -177,7 +254,7 @@ export default function SpendDashboardPage() {
               label="Total Policy Spend"
               value={formatCurrency(spendData.summary.totalSpend)}
               subtext={`${spendData.summary.memberCount} covered members`}
-              icon={<DollarSign className="h-5 w-5" />}
+              icon={<Coins className="h-5 w-5" />}
               tone="primary"
             />
             <KpiCard
@@ -188,7 +265,7 @@ export default function SpendDashboardPage() {
                   ? `Base deductible ${formatCurrency(spendData.policy.specificDeductible)}`
                   : ''
               }
-              icon={<TrendingUp className="h-5 w-5" />}
+              icon={<AlertTriangle className="h-5 w-5" />}
               tone={Number(spendData.summary.totalExcess) > 0 ? 'danger' : 'default'}
             />
             <KpiCard
@@ -203,7 +280,7 @@ export default function SpendDashboardPage() {
               value={String(spendData.summary.membersOver100)}
               subtext="Eligible for insurer reimbursement"
               icon={<ShieldAlert className="h-5 w-5" />}
-              tone={spendData.summary.membersOver100 > 0 ? 'danger' : 'default'}
+              tone={spendData.summary.membersOver100 > 0 ? 'violet' : 'default'}
             />
           </div>
         )}
@@ -211,24 +288,24 @@ export default function SpendDashboardPage() {
         {/* Filters + Search + Sort Toolbar */}
         <Card className="p-3.5">
           <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {(
                 [
-                  { id: 'all', label: 'All members' },
-                  { id: 'over50', label: '≥ 50% used' },
-                  { id: 'over75', label: '≥ 75% used' },
-                  { id: 'over100', label: '≥ 100% excess' },
-                  { id: 'lasered', label: 'Lasered' },
+                  { id: 'all', label: `All Members (${filterCounts.all})` },
+                  { id: 'over50', label: `≥ 50% Used (${filterCounts.over50})` },
+                  { id: 'over75', label: `≥ 75% Used (${filterCounts.over75})` },
+                  { id: 'over100', label: `≥ 100% Excess (${filterCounts.over100})` },
+                  { id: 'lasered', label: `Lasered (${filterCounts.lasered})` },
                 ] as const
               ).map((f) => (
                 <button
                   key={f.id}
                   onClick={() => setQuickFilter(f.id)}
                   className={cn(
-                    'rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                    'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all',
                     quickFilter === f.id
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                      ? 'bg-gradient-to-r from-[#4C28D6] to-[#6B3BF0] text-white shadow-sm'
+                      : 'border border-[#E5E2F5] bg-[#F7F6FC] text-[#4C456B] hover:border-[#D4CEF0] hover:bg-[#EFECFA]',
                   )}
                 >
                   {f.label}
@@ -236,15 +313,15 @@ export default function SpendDashboardPage() {
               ))}
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="relative flex-1 sm:w-64">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="relative flex-1 sm:w-72">
+                <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#8E84B5]" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search member ID or name..."
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-sm focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  placeholder="Search by member ID, name, or relationship..."
+                  className="w-full rounded-full border border-[#E2DFF5] bg-[#FAF9FE] py-2 pl-10 pr-4 text-xs font-medium text-[#1A133A] placeholder-[#948BB8] transition focus:border-[#6B3BF0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#EDE9FE]"
                 />
               </div>
 
@@ -253,7 +330,7 @@ export default function SpendDashboardPage() {
                 onChange={(e) =>
                   setSort(e.target.value as 'pct_used' | 'spend' | 'excess' | 'member_id')
                 }
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
+                className="rounded-full border border-[#E2DFF5] bg-white px-4 py-2 text-xs font-semibold text-[#3C3460] shadow-sm transition focus:border-[#6B3BF0] focus:outline-none focus:ring-2 focus:ring-[#EDE9FE]"
               >
                 <option value="pct_used">Sort: % Deductible Used</option>
                 <option value="spend">Sort: Total Spend</option>
@@ -265,7 +342,7 @@ export default function SpendDashboardPage() {
         </Card>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          <div className="rounded-2xl border border-[#F8D0D8] bg-[#FFF4F6] px-4 py-3 text-sm font-medium text-[#BE123C]">
             {error}
           </div>
         )}
@@ -274,46 +351,55 @@ export default function SpendDashboardPage() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-[#EAE7F7] bg-[#F8F7FC] text-[11px] font-semibold uppercase tracking-wider text-[#625B80]">
                 <tr>
                   <th className="px-5 py-3.5">Member</th>
                   <th className="px-4 py-3.5">Deductible</th>
                   <th className="px-4 py-3.5 text-right">Policy Spend</th>
                   <th className="px-4 py-3.5">Deductible Progress</th>
                   <th className="px-4 py-3.5 text-right">Excess</th>
-                  <th className="px-4 py-3.5 text-right">Claims</th>
-                  <th className="px-5 py-3.5 text-right"></th>
+                  <th className="px-4 py-3.5 text-center">Claims</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#F1EFF9]">
                 {loading ? (
                   Array.from({ length: 6 }).map((_, idx) => (
                     <tr key={idx} className="animate-pulse">
                       <td className="px-5 py-4">
-                        <div className="h-4 w-36 rounded bg-slate-200" />
-                        <div className="mt-1.5 h-3 w-24 rounded bg-slate-100" />
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-full bg-[#ECEAF5]" />
+                          <div>
+                            <div className="h-4 w-32 rounded bg-[#ECEAF5]" />
+                            <div className="mt-1.5 h-3 w-24 rounded bg-[#F3F1FA]" />
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-4">
-                        <div className="h-4 w-20 rounded bg-slate-200" />
+                        <div className="h-4 w-20 rounded bg-[#ECEAF5]" />
                       </td>
                       <td className="px-4 py-4 text-right">
-                        <div className="ml-auto h-4 w-20 rounded bg-slate-200" />
+                        <div className="ml-auto h-4 w-20 rounded bg-[#ECEAF5]" />
                       </td>
                       <td className="px-4 py-4">
-                        <div className="h-2.5 w-32 rounded-full bg-slate-200" />
+                        <div className="h-2.5 w-36 rounded-full bg-[#ECEAF5]" />
                       </td>
                       <td className="px-4 py-4 text-right">
-                        <div className="ml-auto h-4 w-16 rounded bg-slate-200" />
+                        <div className="ml-auto h-4 w-16 rounded bg-[#ECEAF5]" />
                       </td>
-                      <td className="px-4 py-4 text-right">
-                        <div className="ml-auto h-4 w-8 rounded bg-slate-200" />
+                      <td className="px-4 py-4 text-center">
+                        <div className="mx-auto h-4 w-6 rounded bg-[#ECEAF5]" />
                       </td>
-                      <td className="px-5 py-4" />
+                      <td className="px-4 py-4">
+                        <div className="h-6 w-24 rounded-full bg-[#ECEAF5]" />
+                      </td>
+                      <td className="px-4 py-4" />
                     </tr>
                   ))
                 ) : visibleMembers.length === 0 ? (
                   <tr>
-                    <td colSpan={7}>
+                    <td colSpan={8}>
                       <EmptyState
                         icon={<Users className="h-6 w-6" />}
                         title="No matching members"
@@ -336,105 +422,130 @@ export default function SpendDashboardPage() {
                     </td>
                   </tr>
                 ) : (
-                  visibleMembers.map((m) => (
-                    <tr
-                      key={m.memberId}
-                      onClick={() => openMemberDrilldown(m.memberId)}
-                      className="cursor-pointer transition-colors hover:bg-blue-50/40"
-                    >
-                      <td className="px-5 py-3.5">
-                        <div className="font-semibold text-slate-900">
-                          {m.firstName} {m.lastName}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          <span className="font-mono">{m.memberId}</span> ·{' '}
-                          {m.relationship}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm font-medium text-slate-800">
-                            {formatCurrency(m.deductible)}
-                          </span>
-                          {m.isLasered && (
-                            <Badge tone="amber" className="px-2 py-0 text-[10px] uppercase">
-                              Laser
-                            </Badge>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-mono font-semibold text-slate-900">
-                        {formatCurrency(m.spend)}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-3">
-                          {/* Progress bar with 50% and 75% tick marks */}
-                          <div className="relative h-2.5 w-32 overflow-hidden rounded-full bg-slate-100">
+                  visibleMembers.map((m) => {
+                    const isHit = m.pctUsed >= 100;
+                    const isHigh = m.pctUsed >= 75 && m.pctUsed < 100;
+                    const isWatch = m.pctUsed >= 50 && m.pctUsed < 100;
+
+                    return (
+                      <tr
+                        key={m.memberId}
+                        onClick={() => openMemberDrilldown(m.memberId)}
+                        className="group cursor-pointer transition-colors hover:bg-[#F7F5FF]"
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
                             <div
                               className={cn(
-                                'h-full rounded-full transition-all',
-                                m.pctUsed >= 100
-                                  ? 'bg-red-500'
-                                  : m.pctUsed >= 75
-                                    ? 'bg-orange-500'
-                                    : m.pctUsed >= 50
-                                      ? 'bg-amber-400'
-                                      : 'bg-blue-500',
+                                'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                                getAvatarPalette(m.memberId),
                               )}
-                              style={{ width: `${Math.min(100, m.pctUsed)}%` }}
-                            />
-                            <div className="absolute inset-y-0 left-1/2 w-px bg-white/80" />
-                            <div className="absolute inset-y-0 left-3/4 w-px bg-white/80" />
-                          </div>
-                          <span className="w-12 text-xs font-semibold text-slate-700">
-                            {m.pctUsed.toFixed(1)}%
-                          </span>
-                          {m.highestAlertThreshold && (
-                            <Badge
-                              tone={
-                                m.highestAlertThreshold >= 100
-                                  ? 'red'
-                                  : m.highestAlertThreshold >= 75
-                                    ? 'orange'
-                                    : 'amber'
-                              }
                             >
-                              {m.highestAlertThreshold}%
+                              {getInitials(m.firstName, m.lastName)}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="truncate text-[13px] font-semibold text-[#1A133A]">
+                                {m.firstName} {m.lastName}
+                              </div>
+                              <div className="text-[11px] text-[#766E96]">
+                                <span className="font-mono">{m.memberId}</span> •{' '}
+                                {m.relationship}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[13px] font-medium tabular-nums text-[#352E56]">
+                              {formatCurrency(m.deductible)}
+                            </span>
+                            {m.isLasered && (
+                              <Badge tone="amber" className="px-2 py-0 text-[10px] uppercase">
+                                Laser
+                              </Badge>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-[13px] font-bold tabular-nums text-[#1A133A]">
+                          {formatCurrency(m.spend)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <div className="relative h-2.5 w-36 overflow-hidden rounded-full bg-[#ECEAF6]">
+                              <div
+                                className={cn(
+                                  'h-full rounded-full transition-all duration-300',
+                                  isHit
+                                    ? 'bg-gradient-to-r from-[#DC2646] to-[#F43F5E]'
+                                    : isHigh
+                                      ? 'bg-gradient-to-r from-[#EA580C] to-[#FB923C]'
+                                      : isWatch
+                                        ? 'bg-gradient-to-r from-[#F59E0B] to-[#FBBF24]'
+                                        : 'bg-gradient-to-r from-[#2563EB] to-[#4F8DF7]',
+                                )}
+                                style={{ width: `${Math.min(100, m.pctUsed)}%` }}
+                              />
+                            </div>
+                            {isHit ? (
+                              <span className="rounded-full bg-[#FEEBEF] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#BE123C]">
+                                {m.pctUsed.toFixed(1)}%
+                              </span>
+                            ) : (
+                              <span className="w-12 text-xs font-semibold tabular-nums text-[#514973]">
+                                {m.pctUsed.toFixed(1)}%
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-[13px] tabular-nums">
+                          <span
+                            className={cn(
+                              Number(m.excess) > 0
+                                ? 'font-bold text-[#C81E3A]'
+                                : 'font-medium text-[#8E86AD]',
+                            )}
+                          >
+                            {formatCurrency(m.excess)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-center text-[13px] font-semibold tabular-nums text-[#352E56]">
+                          {m.claimCount}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          {isHit ? (
+                            <Badge tone="red">
+                              <ShieldAlert className="h-3 w-3" />
+                              Stop-Loss Hit
+                            </Badge>
+                          ) : isWatch ? (
+                            <Badge tone="amber">
+                              <AlertTriangle className="h-3 w-3" />
+                              Watch List
+                            </Badge>
+                          ) : (
+                            <Badge tone="emerald">
+                              <CheckCircle2 className="h-3 w-3" />
+                              On Track
                             </Badge>
                           )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-mono">
-                        <span
-                          className={cn(
-                            Number(m.excess) > 0
-                              ? 'font-semibold text-red-600'
-                              : 'text-slate-400',
-                          )}
-                        >
-                          {formatCurrency(m.excess)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right text-slate-600">
-                        {m.claimCount}
-                      </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <span className="inline-flex items-center gap-0.5 text-xs font-medium text-blue-600">
-                          Claims
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#8A80B2] transition-colors group-hover:bg-[#EAE5FC] group-hover:text-[#5B2DE0]">
+                            <ChevronRight className="h-4 w-4" />
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
           {!loading && visibleMembers.length > 0 && (
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/50 px-5 py-2.5 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFECF9] bg-[#FAF9FE] px-5 py-3 text-xs text-[#6B638C]">
               <span>
-                Showing <strong className="text-slate-700">{visibleMembers.length}</strong>{' '}
-                of <strong className="text-slate-700">{spendData?.members.length ?? 0}</strong>{' '}
+                Showing <strong className="text-[#1A133A]">{visibleMembers.length}</strong>{' '}
+                of <strong className="text-[#1A133A]">{spendData?.members.length ?? 0}</strong>{' '}
                 members
               </span>
               <span>Click any row to inspect claims &amp; version history</span>
@@ -462,8 +573,8 @@ export default function SpendDashboardPage() {
         }
       >
         {drilldownLoading ? (
-          <div className="flex items-center justify-center py-16 text-sm text-slate-500">
-            <div className="mr-3 h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
+          <div className="flex items-center justify-center py-16 text-sm text-[#6B638C]">
+            <div className="mr-3 h-4 w-4 animate-spin rounded-full border-2 border-[#D4CEF0] border-t-[#5B2DE0]" />
             Loading claims and version history...
           </div>
         ) : drilldown && drilldown.claims.length === 0 ? (
@@ -477,15 +588,15 @@ export default function SpendDashboardPage() {
             {drilldown?.claims.map((claim) => (
               <div
                 key={claim.claimId}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                className="overflow-hidden rounded-2xl border border-[#E6E3F6] bg-white shadow-soft"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECF9] bg-[#F8F7FC] px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Layers className="h-3.5 w-3.5 text-slate-500" />
-                    <span className="font-semibold text-slate-900">
+                    <Layers className="h-3.5 w-3.5 text-[#6B3BF0]" />
+                    <span className="font-bold text-[#1A133A]">
                       Claim {claim.claimId}
                     </span>
-                    <Badge tone="blue">v{claim.currentVersion}</Badge>
+                    <Badge tone="indigo">v{claim.currentVersion}</Badge>
                     {claim.status === 'REVERSED' ? (
                       <Badge tone="slate">
                         <AlertTriangle className="h-3 w-3" /> REVERSED ($0.00)
@@ -497,14 +608,14 @@ export default function SpendDashboardPage() {
                     )}
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-slate-500">{claim.policyLabel}</span>
-                    <span className="font-mono text-sm font-bold text-slate-900">
+                    <span className="text-[#6B638C]">{claim.policyLabel}</span>
+                    <span className="font-mono text-sm font-bold text-[#1A133A]">
                       {formatCurrency(claim.effectiveAmount)}
                     </span>
                   </div>
                 </div>
 
-                <div className="divide-y divide-slate-100 text-xs">
+                <div className="divide-y divide-[#F1EFF9] text-xs">
                   {claim.versions.map((v) => {
                     const isCurrent = v.version === claim.currentVersion;
                     return (
@@ -512,31 +623,31 @@ export default function SpendDashboardPage() {
                         key={v.version}
                         className={cn(
                           'flex flex-wrap items-center justify-between gap-2 px-4 py-2.5',
-                          isCurrent ? 'bg-blue-50/30' : 'bg-white text-slate-500',
+                          isCurrent ? 'bg-[#F6F3FF]' : 'bg-white text-[#6B638C]',
                         )}
                       >
                         <div className="flex flex-wrap items-center gap-2.5">
                           <span
                             className={cn(
-                              'rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold',
+                              'rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold',
                               isCurrent
-                                ? 'bg-blue-100 text-blue-700'
-                                : 'bg-slate-100 text-slate-500',
+                                ? 'bg-[#EAE3FE] text-[#5B2DE0]'
+                                : 'bg-[#F2F0FA] text-[#6B638C]',
                             )}
                           >
                             v{v.version}
                           </span>
                           <span>DOS {v.serviceDate}</span>
                           <span>Paid {v.paidDate}</span>
-                          <span className="font-mono text-[11px] text-slate-400">
+                          <span className="font-mono text-[11px] text-[#9289B5]">
                             {v.uploadFilename}
                           </span>
                         </div>
                         <div className="flex items-center gap-3 font-mono">
-                          <span className="text-slate-500">{v.status}</span>
+                          <span className="text-[#7A729B]">{v.status}</span>
                           <span>
                             Raw {formatCurrency(v.paidAmount)} →{' '}
-                            <strong className={isCurrent ? 'text-slate-900' : ''}>
+                            <strong className={isCurrent ? 'text-[#1A133A]' : ''}>
                               {formatCurrency(v.effectiveAmount)}
                             </strong>
                           </span>
