@@ -19,3 +19,7 @@
 - **Database schema & uniqueness invariants:** Specifically `(group_id, claim_id, version)` and `(group_id, member_id, policy_id, threshold_pct)`.
 - **Server-side RBAC boundaries:** Every broker-facing query filters by `user.groupIds` inside Express/Prisma rather than relying on UI hiding, and analyst-only routes (`/api/claims`, `/api/members`, `/api/policies`, `/api/lasers`, `/api/reports/summary`, `/api/uploads`, alert acknowledgement) enforce `requireAnalyst`.
 - **Shortcut honesty in `DECISIONS.md`** and production hardening trade-offs in `PRODUCTION.md`.
+
+## Time spent
+
+- Roughly **7–8 hours** total end-to-end (including data inspection, schema & ingestion engine, RBAC API, Next.js UI & analyst views, tests, Docker/CI/Terraform, and documentation; commit history spans ~11:30–18:17 IST on 2026-12-24).
